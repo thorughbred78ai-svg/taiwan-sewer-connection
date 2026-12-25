@@ -84,6 +84,10 @@ cargo test
 
 ---
 
+## Telegram 查詢與推播範例
+
+[`telegram/`](telegram/) 提供標準函式庫 Python Bot 範例：`/coverage`、`/route`、`/county`、`/statuses` 指令查詢與普及率更新訂閱推播。token 只走環境變數、chat id 白名單，詳見 [telegram/README.md](telegram/README.md)。
+
 ## English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-sewer-connection)](https://github.com/thorughbred78ai-svg/taiwan-sewer-connection/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
@@ -164,6 +168,10 @@ The service exits after 600 idle seconds (`IDLE_TIMEOUT_SECS=600`, 0 disables) a
 cargo test
 ```
 
+
+## Telegram query & push example
+
+[`telegram/`](telegram/) contains a standard-library Python bot example: `/coverage`, `/route`, `/county`, `/statuses` queries plus coverage-update subscription pushes. Token via environment only, chat-ID allow-list; see [telegram/README.md](telegram/README.md).
 
 ## AI Agent / Skill / MCP
 
