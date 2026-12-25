@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台灣污水下水道接管查詢入口</title>
+<style>
+:root{--bg:#f4f7f5;--card:#fff;--ink:#17352b;--mut:#5b7268;--acc:#0e7c61;--acc2:#e3f2ec;--warn:#fff4e0;--line:#d8e4de}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#0b5c47,#0e7c61);color:#fff;padding:22px 20px 16px}
+header h1{margin:0 0 6px;font-size:24px}header p{margin:0;opacity:.92;max-width:900px;line-height:1.5}
+.lang{float:right}.lang button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:5px 12px;cursor:pointer}
+.lang button.on{background:#fff;color:#0b5c47;font-weight:700}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:14px 20px 0}
+nav button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;cursor:pointer;font-size:15px}
+nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{padding:16px 20px 40px;max-width:1180px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.warn{background:var(--warn);border:1px solid #ecd9ae;border-radius:12px;padding:14px 18px;margin-bottom:16px;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.county{border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;background:#fbfdfc}
+.county:hover{border-color:var(--acc)}.county h3{margin:0 0 6px;font-size:17px}
+.tag{display:inline-block;background:var(--acc2);color:#0b5c47;border-radius:999px;padding:2px 10px;font-size:12px;margin-bottom:8px}
+.small{color:var(--mut);font-size:13px;line-height:1.55}
+input[type=text]{width:min(560px,100%);padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:16px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 18px;cursor:pointer;font-size:15px}
+.btn2{background:#fff;color:var(--acc);border:1px solid var(--acc);border-radius:8px;padding:9px 16px;cursor:pointer;font-size:14px}
+a.btn{display:inline-block;text-decoration:none}
+ol{line-height:1.7}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left}th{background:var(--acc2)}
+.bar{height:14px;background:#e8efec;border-radius:7px;min-width:120px}.bar i{display:block;height:100%;background:var(--acc);border-radius:7px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}.kpi b{font-size:28px;display:block;color:#0b5c47}
+textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:8px;padding:10px;font-family:ui-monospace,monospace;font-size:13px}
+.hidden{display:none}footer{padding:0 20px 30px;color:var(--mut);font-size:13px;max-width:1180px;margin:auto;line-height:1.6}
+.status{border-left:5px solid var(--acc);padding:4px 0 4px 14px;margin-bottom:18px}.status h3{margin:0 0 6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="lang"><button id="langZh" class="on">繁中</button> <button id="langEn">EN</button></div>
+  <h1 id="hTitle"></h1><p id="hSub"></p>
+</header>
+<nav id="tabs"></nav>
+<main>
+  <div class="warn" id="topWarn"></div>
+
+  <section id="tab-portal">
+    <div class="card">
+      <h2 id="routeH"></h2>
+      <p class="small" id="routeHint"></p>
+      <input type="text" id="addr"> <button class="btn" id="routeBtn"></button>
+      <div id="routeResult" style="margin-top:16px"></div>
+    </div>
+    <div class="card"><h2 id="countyH"></h2><div class="grid" id="countyGrid"></div></div>
+    <div class="card hidden" id="detailCard"><div id="detail"></div></div>
+  </section>
+
+  <section id="tab-coverage" class="hidden">
+    <div class="kpis" id="kpis"></div>
+    <div class="warn" id="covWarn"></div>
+    <div class="card">
+      <h2 id="covH"></h2><p class="small" id="covMeta"></p>
+      <div style="overflow-x:auto"><table id="covTable"></table></div>
+      <p style="margin-top:14px"><a class="btn2" href="/api/export.csv?dataset=coverage" id="dlCov"></a>
+      <a class="btn2" href="/api/export.csv?dataset=counties" id="dlCounty"></a></p>
+    </div>
+  </section>
+
+  <section id="tab-status" class="hidden"><div class="card"><h2 id="statusH"></h2><div id="statusList"></div></div></section>
+
+  <section id="tab-import" class="hidden">
+    <div class="card">
+      <h2 id="importH"></h2><p class="small" id="importHint"></p>
+      <p><button class="btn2" id="sampleCsvBtn"></button> <button class="btn2" id="sampleGeoBtn"></button>
+      <input type="file" id="fileInput" accept=".csv,.geojson,.json"></p>
+      <textarea id="importText" spellcheck="false"></textarea>
+      <p><button class="btn" id="importBtn"></button></p>
+      <div id="importResult"></div>
+    </div>
+  </section>
+
+  <section id="tab-sources" class="hidden"><div class="card"><h2 id="sourcesH"></h2><div id="sourcesList"></div></div></section>
+</main>
+<footer id="foot"></footer>
+
+<script>
+const I18N={
+zh:{title:"台灣污水下水道接管查詢入口",sub:"縣市官方查詢導向＋全國普及率儀表板＋統一狀態分類。台灣沒有全國門牌接管 API，本平台不判定接管狀態，只把你送到正確的官方系統。",
+warn:"重要：本平台為非官方整合入口，地址路由僅判定主管縣市，不判定是否接管，結果非官方證明。接管狀態以官方查詢結果與主管機關查核為準；最快自查方式是看自來水費帳單「污水下水道使用費」欄位是否有收費。",
+tabs:["查詢入口","普及率儀表板","狀態分類","施工匯入示範","資料來源"],
+routeH:"地址縣市路由",routeHint:"輸入含縣市名稱的地址（例：桃園市桃園區成功路一段32號），取得該縣市官方查詢系統與步驟。地址不會上傳儲存，僅用於辨識縣市。",
+addrPh:"例：桃園市桃園區成功路一段32號",routeBtn:"找官方查詢",countyH:"22 縣市查詢入口（連結 2026-12-25 實測）",
+types:{official_address:"官方地址查詢",official_gis:"官方 GIS／申請系統",fee_query:"使用費／接管用戶查詢",county_gov:"洽縣市政府"},
+authority:"主管機關",phone:"聯絡電話",openOfficial:"開啟官方查詢",govSite:"機關官網",steps:"操作步驟",note:"實測註記",
+noMatch:"無法辨識縣市，請確認地址含縣市名稱，或直接點選下方縣市。",
+covH:"各縣市普及率（開放資料集原值，依公共污水下水道普及率排序）",
+covCols:["縣市","公共污水下水道 %","專用污水下水道 %","建築物污水設施 %","整體污水處理率 %","與全國差（百分點）","圖示"],
+kpiNational:"全國公共普及率",kpiTotal:"全國整體污水處理率",kpiMedian:"縣市中位數（公共）",kpiBelow:"公共普及率低於 10% 縣市",
+dlCov:"下載普及率 CSV",dlCounty:"下載縣市入口 CSV",year:"資料年度",stale:"（上游暫不可用，顯示內建實測快照）",live:"（即時抓取開放資料，6 小時快取）",
+statusH:"統一狀態分類（判讀依據與下一步）",evidence:"判讀依據",next:"下一步",
+importH:"CSV／GeoJSON 施工範圍期程匯入示範",
+importHint:"貼上或上傳施工範圍資料（欄位：county/縣市、district/區、status/狀態、start、end、households/戶數；GeoJSON 用 properties 同名欄位）。僅在本機解析彙總，不儲存；姓名、電話、地址等個資欄位匯入即捨棄。範例為示範資料，非官方期程。",
+sampleCsv:"載入 CSV 範例",sampleGeo:"載入 GeoJSON 範例",importBtn:"匯入彙總",
+rowsUsed:"匯入列數",totalHh:"合計戶數",byStatus:"依狀態",byCounty:"依縣市",dropped:"已捨棄個資欄位",geom:"幾何型別",
+previewCols:["縣市","區","狀態","開始","結束","戶數"],importErr:"匯入失敗：",
+sourcesH:"資料來源與實測狀態",connected:"已串接",linksOnly:"僅列連結",notConnected:"未串接（明標原因）",
+foot:"創作者 HHHuang，MIT 授權。官方連結於 2026-12-25 逐一實測；新北市 GIS 需登入、嘉義縣官網實測不可達（不列死鏈）。普及率資料：政府資料開放平臺 dataset 26815（國土管理署）。"},
+en:{title:"Taiwan Sewer Connection Lookup Portal",sub:"County official-query routing, national coverage dashboard, and a unified status taxonomy. Taiwan has no national address-level sewer API; this portal never determines connection status, it sends you to the right official system.",
+warn:"Important: this is an unofficial integration portal. Address routing only identifies the responsible county; it does not determine connection status and is not an official certificate. Status follows official query results and authority verification. Quickest self-check: see whether the sewerage usage fee is charged on your water bill.",
+tabs:["Lookup portal","Coverage dashboard","Status taxonomy","Import demo","Data sources"],
+routeH:"Address-to-county routing",routeHint:"Enter an address including the county/city name (e.g. Taoyuan City, Taoyuan District...) in Chinese to get that county's official query system and steps. The address is only used to identify the county and is not stored.",
+addrPh:"Address including county/city name (Chinese)",routeBtn:"Find official query",countyH:"22 counties/cities (links checked 2026-12-25)",
+types:{official_address:"Official address query",official_gis:"Official GIS / application",fee_query:"Fee / connection-user query",county_gov:"Ask county government"},
+authority:"Authority",phone:"Phone",openOfficial:"Open official query",govSite:"Authority site",steps:"Steps",note:"Check note",
+noMatch:"County not recognized. Include the county/city name, or pick a county below.",
+covH:"Coverage by county (open-dataset values, sorted by public sewer coverage)",
+covCols:["County/city","Public sewer %","Specialized sewer %","Building facilities %","Total treatment %","Gap vs national (pp)","Bar"],
+kpiNational:"National public coverage",kpiTotal:"National total treatment rate",kpiMedian:"County median (public)",kpiBelow:"Counties below 10% public",
+dlCov:"Download coverage CSV",dlCounty:"Download county portal CSV",year:"Data year",stale:"(upstream unavailable; embedded verified snapshot)",live:"(fetched live from open data, 6-hour cache)",
+statusH:"Unified status taxonomy (evidence and next steps)",evidence:"Evidence",next:"Next step",
+importH:"CSV / GeoJSON construction-scope import demo",
+importHint:"Paste or upload construction-scope data (columns: county, district, status, start, end, households; GeoJSON uses the same property names). Parsed locally in memory only, never stored; personal columns such as name, phone and address are dropped on import. Samples are demo data, not official schedules.",
+sampleCsv:"Load CSV sample",sampleGeo:"Load GeoJSON sample",importBtn:"Import & aggregate",
+rowsUsed:"Rows imported",totalHh:"Total households",byStatus:"By status",byCounty:"By county",dropped:"Dropped personal columns",geom:"Geometry types",
+previewCols:["County","District","Status","Start","End","Households"],importErr:"Import failed: ",
+sourcesH:"Data sources and verification status",connected:"Connected",linksOnly:"Link only",notConnected:"Not connected (reason stated)",
+foot:"Creator: HHHuang, MIT license. Official links checked one by one on 2026-12-25; New Taipei GIS needs sign-in, Chiayi County site was unreachable (no dead link listed). Coverage data: data.gov.tw dataset 26815 (NLMA)."}
+};
+let lang=localStorage.getItem("taiwan-sewer-connection-lang")||"zh";
+let counties=[],coverage=null,statuses=null,sources=null,currentTab=0,selected=null,routeCounty=null,routeDisclaimer=null,lastImport=null;
+const $=id=>document.getElementById(id);
+const t=()=>I18N[lang];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pick=(o,base)=>o[base+"_"+lang]??o[base+"_zh"]??"";
+
+function renderStatic(){
+  document.documentElement.lang=lang==="zh"?"zh-Hant":"en";
+  document.title=t().title;
+  $("hTitle").textContent=t().title;$("hSub").textContent=t().sub;$("topWarn").textContent=t().warn;
+  $("langZh").classList.toggle("on",lang==="zh");$("langEn").classList.toggle("on",lang==="en");
+  $("tabs").innerHTML=t().tabs.map((x,i)=>`<button data-tab="${i}" class="${i===currentTab?"on":""}">${x}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{currentTab=+b.dataset.tab;renderStatic();});
+  ["portal","coverage","status","import","sources"].forEach((k,i)=>$("tab-"+k).classList.toggle("hidden",i!==currentTab));
+  $("routeH").textContent=t().routeH;$("routeHint").textContent=t().routeHint;
+  $("addr").placeholder=t().addrPh;$("routeBtn").textContent=t().routeBtn;$("countyH").textContent=t().countyH;
+  $("covH").textContent=t().covH;$("dlCov").textContent=t().dlCov;$("dlCounty").textContent=t().dlCounty;
+  $("statusH").textContent=t().statusH;$("importH").textContent=t().importH;$("importHint").textContent=t().importHint;
+  $("sampleCsvBtn").textContent=t().sampleCsv;$("sampleGeoBtn").textContent=t().sampleGeo;$("importBtn").textContent=t().importBtn;
+  $("sourcesH").textContent=t().sourcesH;$("foot").textContent=t().foot;
+  renderCounties();renderCoverage();renderStatuses();renderSources();
+  if(selected)renderDetail(selected);
+  if(routeCounty)$("routeResult").innerHTML=detailHtml(routeCounty)+`<div class="warn">${esc(pick(routeDisclaimer,"disclaimer"))}</div>`;
+  if(lastImport)renderImport(lastImport);
+}
+function renderCounties(){
+  $("countyGrid").innerHTML=counties.map(c=>`<div class="county" data-id="${c.id}">
+    <span class="tag">${t().types[c.query_type]||c.query_type}</span>
+    <h3>${esc(pick(c,"name"))}</h3><div class="small">${esc(pick(c,"query_label"))}</div></div>`).join("");
+  document.querySelectorAll(".county").forEach(el=>el.onclick=()=>{
+    selected=counties.find(c=>c.id===el.dataset.id);renderDetail(selected);
+    $("detailCard").scrollIntoView({behavior:"smooth"});
+  });
+}
+function detailHtml(c){
+  const steps=(lang==="zh"?c.steps_zh:c.steps_en).map(s=>`<li>${esc(s)}</li>`).join("");
+  const phoneTxt=lang==="en"?c.phone.replace(/分機/g,"ext. ").replace(/（[^）]*）/g,"").replace(/；/g,"; "):c.phone;
+  const phone=c.phone?`<p><b>${t().phone}：</b>${esc(phoneTxt)}</p>`:"";
+  const open=c.query_url?`<a class="btn" href="${esc(c.query_url)}" target="_blank" rel="noopener">${t().openOfficial}：${esc(pick(c,"query_label"))}</a>`:"";
+  const gov=c.gov_url&&c.gov_url!==c.query_url?` <a class="btn2" href="${esc(c.gov_url)}" target="_blank" rel="noopener">${t().govSite}</a>`:"";
+  return `<h2>${esc(pick(c,"name"))}</h2><span class="tag">${t().types[c.query_type]||c.query_type}</span>
+    <p><b>${t().authority}：</b>${esc(pick(c,"authority"))}</p>${phone}
+    <p>${open}${gov}</p><h3>${t().steps}</h3><ol>${steps}</ol>
+    <p class="small"><b>${t().note}：</b>${esc(pick(c,"note"))}</p>`;
+}
+function renderDetail(c){$("detailCard").classList.remove("hidden");$("detail").innerHTML=detailHtml(c);}
+$("routeBtn").onclick=async()=>{
+  const addr=$("addr").value.trim();if(!addr)return;
+  const r=await(await fetch("/api/route?address="+encodeURIComponent(addr))).json();
+  if(r.matched){selected=r.county;routeCounty=r.county;routeDisclaimer=r;$("routeResult").innerHTML=detailHtml(r.county)+`<div class="warn">${esc(pick(r,"disclaimer"))}</div>`;}
+  else $("routeResult").innerHTML=`<div class="warn">${t().noMatch}</div>`;
+};
+$("addr").addEventListener("keydown",e=>{if(e.key==="Enter")$("routeBtn").click();});
+
+function renderCoverage(){
+  if(!coverage)return;
+  const n=coverage.national||{};
+  $("kpis").innerHTML=[[t().kpiNational,n.public_sewer_pct+"%"],[t().kpiTotal,n.total_treatment_pct+"%"],
+    [t().kpiMedian,coverage.median_public_sewer_pct+"%"],[t().kpiBelow,coverage.below_10pct_count+" / "+coverage.county_count]]
+    .map(([k,v])=>`<div class="kpi"><span class="small">${k}</span><b>${v}</b></div>`).join("");
+  $("covWarn").textContent=pick(coverage,"definition_warning");
+  $("covMeta").textContent=`${t().year}: ROC ${coverage.year_roc} (${coverage.year_ce}) ${coverage.stale?t().stale:t().live} · ${coverage.dataset}`;
+  const head="<tr>"+t().covCols.map(c=>`<th>${c}</th>`).join("")+"</tr>";
+  const rows=coverage.counties.map(r=>`<tr><td>${esc(lang==="zh"?r.city_zh:r.city_en)}</td>
+    <td>${r.public_sewer_pct}</td><td>${r.specialized_pct}</td><td>${r.building_facilities_pct}</td>
+    <td>${r.total_treatment_pct}</td><td>${r.gap_to_national_pp>0?"+":""}${r.gap_to_national_pp}</td>
+    <td><div class="bar"><i style="width:${Math.min(100,r.public_sewer_pct)}%"></i></div></td></tr>`).join("");
+  $("covTable").innerHTML=head+rows;
+}
+function renderStatuses(){
+  if(!statuses)return;
+  $("statusList").innerHTML=statuses.map(s=>`<div class="status"><h3>${esc(pick(s,"name"))} <span class="tag">${s.code}</span></h3>
+    <p>${esc(pick(s,"definition"))}</p>
+    <p class="small"><b>${t().evidence}：</b>${esc(pick(s,"evidence"))}</p>
+    <p class="small"><b>${t().next}：</b>${esc(pick(s,"next"))}</p></div>`).join("");
+}
+function renderSources(){
+  if(!sources)return;
+  const block=(title,items)=>`<h3>${title}</h3>`+items.map(x=>`<div class="status"><h3>${esc(pick(x,"name"))}</h3>
+    ${x.url&&x.url.startsWith("http")?`<p><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a></p>`:""}
+    <p class="small">${esc(pick(x,"result"))}</p></div>`).join("");
+  $("sourcesList").innerHTML=`<p class="small">${sources.checked_on}</p>`
+    +block(t().connected,sources.connected)+block(t().linksOnly,sources.links_only)+block(t().notConnected,sources.not_connected);
+}
+$("sampleCsvBtn").onclick=async()=>{$("importText").value=await(await fetch("/api/sample.csv")).text();};
+$("sampleGeoBtn").onclick=async()=>{$("importText").value=await(await fetch("/api/sample.geojson")).text();};
+$("fileInput").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(x=>$("importText").value=x);};
+$("importBtn").onclick=async()=>{
+  const body=$("importText").value.trim();if(!body)return;
+  const resp=await fetch("/api/import",{method:"POST",body});
+  const r=await resp.json();
+  if(!resp.ok){$("importResult").innerHTML=`<div class="warn">${t().importErr}${esc(r.error)}</div>`;return;}
+  lastImport=r;renderImport(r);
+};
+function renderImport(r){
+  const statusName=code=>{const s=(statuses||[]).find(x=>x.code===code);return s?pick(s,"name"):code;};
+  $("importResult").innerHTML=`
+    <p><b>${t().rowsUsed}：</b>${r.rows_used}　<b>${t().totalHh}：</b>${r.total_households}
+    ${r.dropped_personal_columns.length?`　<b>${t().dropped}：</b>${esc(r.dropped_personal_columns.join(", "))}`:""}
+    ${Object.keys(r.geometry_types).length?`　<b>${t().geom}：</b>${esc(JSON.stringify(r.geometry_types))}`:""}</p>
+    <h3>${t().byStatus}</h3><table><tr><th>${t().previewCols[2]}</th><th>${t().rowsUsed}</th><th>${t().totalHh}</th></tr>
+    ${r.by_status.map(x=>`<tr><td>${esc(statusName(x.status))}</td><td>${x.count}</td><td>${x.households}</td></tr>`).join("")}</table>
+    <h3>${t().byCounty}</h3><table><tr><th>${t().previewCols[0]}</th><th>${t().rowsUsed}</th><th>${t().totalHh}</th></tr>
+    ${r.by_county.map(x=>`<tr><td>${esc(x.county)}</td><td>${x.count}</td><td>${x.households}</td></tr>`).join("")}</table>
+    <table style="margin-top:14px"><tr>${t().previewCols.map(c=>`<th>${c}</th>`).join("")}</tr>
+    ${r.preview.map(x=>`<tr><td>${esc(x.county)}</td><td>${esc(x.district)}</td><td>${esc(statusName(x.status))}</td><td>${esc(x.start)}</td><td>${esc(x.end)}</td><td>${x.households}</td></tr>`).join("")}</table>
+    <p class="small">${esc(pick(r,"note"))}</p>`;
+}
+$("langZh").onclick=()=>{lang="zh";localStorage.setItem("taiwan-sewer-connection-lang",lang);renderStatic();};
+$("langEn").onclick=()=>{lang="en";localStorage.setItem("taiwan-sewer-connection-lang",lang);renderStatic();};
+
+(async()=>{
+  const [c,cov,st,src]=await Promise.all([
+    fetch("/api/counties").then(r=>r.json()),fetch("/api/coverage").then(r=>r.json()),
+    fetch("/api/statuses").then(r=>r.json()),fetch("/api/sources").then(r=>r.json())]);
+  counties=c.counties;coverage=cov;statuses=st.statuses;sources=src;
+  renderStatic();
+})();
+</script>
+</body>
+</html>

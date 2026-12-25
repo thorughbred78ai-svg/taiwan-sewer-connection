@@ -1,0 +1,165 @@
+# 台灣污水下水道接管查詢入口（taiwan-sewer-connection）
+
+[繁體中文](#繁體中文) | [English](#english)
+
+## 繁體中文
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-sewer-connection)](https://github.com/thorughbred78ai-svg/taiwan-sewer-connection/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+
+![主畫面截圖 Screenshot](docs/screenshot.png)
+
+**一行啟動 / Quick start：** `git clone https://github.com/thorughbred78ai-svg/taiwan-sewer-connection.git && cd taiwan-sewer-connection && cargo run --release`，然後開啟 <http://127.0.0.1:8915>。預編譯 binary（Linux x86_64）見 [Releases](https://github.com/thorughbred78ai-svg/taiwan-sewer-connection/releases)。
+
+創作者：HHHuang。授權：MIT（見 LICENSE）。
+
+Rust axum 單一服務，誠實整合台灣分散的污水下水道接管查詢：22 縣市選擇／地址縣市路由導向官方查詢系統（含操作步驟與主管機關聯絡）、全國接管普及率儀表板、統一狀態分類說明、CSV／GeoJSON 施工範圍期程匯入示範。
+
+> **定位與限制（重要）**：台灣沒有全國門牌接管查詢 API，各縣市官方系統分散且部分需登入／驗證。本平台**不判定**任何門牌是否接管、不爬蟲繞驗證，地址路由僅辨識主管縣市；接管狀態以官方查詢結果與主管機關查核為準，本平台結果**非官方證明**。最快自查：看自來水費帳單「污水下水道使用費」欄位是否有收費。
+
+## 資料來源（實測）
+
+以下於 2026-12-25 逐一實測；只列可達連結，未串接者明標原因，不假造資料：
+
+| 來源 | 上游 | 實測結果（2026-12-25） | 本服務 |
+|---|---|---|---|
+| 污水下水道用戶接管普及率（國土管理署） | [data.gov.tw/dataset/26815](https://data.gov.tw/dataset/26815) | 免金鑰，CSV／TSV 下載 200，民國 113 年 25 列（含全國／臺灣省／福建省）；全國公共 39.71%、整體處理率 72.09% | `GET /api/coverage` 即時抓取＋6 小時快取，失敗回內建實測快照並標示 stale |
+| 臺北市衛工處圖資及使用費查詢 | ssowebmis.pwd.gov.taipei/Fee.aspx | 200（舊 sew.gov.taipei 網域不可達，已改列現行連結） | 查詢入口導向 |
+| 新北市污水 GIS 用戶接管查詢 | sewer.ntpc.gov.tw | 入口 401 需登入，已標示；水利局官網 200 | 查詢入口導向 |
+| 桃園下水道雲端智慧管理／使用費查詢 | sewergis.tycg.gov.tw/Map/PeopleMap、/SewerageChargeSite/ | 皆 200 | 查詢入口導向 |
+| 臺中用戶排水設備線上申請 | tcswg.taichung.gov.tw/BCApply/ | 200；舊 GisJs 即時查詢連結 404，未列入 | 查詢入口導向 |
+| 臺南污水 GIS | sewergis.tainan.gov.tw | 200 | 查詢入口導向 |
+| 高雄使用費便民服務 | sewergis.kcg.gov.tw（https） | 200（http 不可達，列 https） | 查詢入口導向 |
+| 其餘 16 縣市 | 縣市政府官網 | 未找到公開免登入門牌查詢；官網 15 個 200，嘉義縣官網不可達故不列連結 | 通用步驟＋洽主管機關 |
+| 國土署月統計表 | nlma.gov.tw 統計表頁 | 200（JS 殼頁）；定義以該表為準，未爬取 | 僅列連結 |
+| 全國管線／施工圖層 | — | 未找到可免金鑰串接之全國 GeoJSON／WMS；臺北資料大平臺管線資料集需逐筆下載／申請 | 不假造圖層，改提供匯入示範 |
+
+### 普及率定義警告（重要）
+
+dataset 26815 的公共污水下水道普及率定義／分母與國土管理署月統計表之「接管戶數普及率」不同：本表民國 113 年臺北市 100、桃園市 5.44，月統計表 113 年底臺北 88.20、桃園約 27。本服務以資料集原值呈現並於介面標示警告，請勿跨定義混用或排名比較；正式統計以國土署統計表為準。
+
+## 功能
+
+- **查詢入口**：地址縣市路由（僅辨識縣市）＋22 縣市卡片；六都附官方查詢連結、操作步驟、主管機關與電話，其餘縣市附官網與通用步驟，實測註記逐縣市標示
+- **普及率儀表板**：全國／中位數／低於 10% 縣市 KPI、22 縣市公共／專用／建築物設施／整體處理率條圖與表格、與全國差距、CSV 下載
+- **統一狀態分類**：已接管／部分接管／公告可使用／施工中／規劃中／未規劃／洽主管機關，含定義、判讀依據與下一步（下水道法第 19／21／26／32 條概念）
+- **施工匯入示範**：CSV／GeoJSON 施工範圍期程匯入，依狀態／縣市彙總戶數與期程預覽；個資欄位（姓名／電話／地址等）匯入即捨棄，不儲存
+- **資料來源頁**：串接狀態、實測結果、未串接原因
+
+## 語言切換
+
+頁首有 **繁中 / EN** 按鈕，可即時切換繁體中文／English：介面、步驟、狀態分類、圖表與表格雙語，偏好存 localStorage（`taiwan-sewer-connection-lang`）。
+
+## REST API
+
+```text
+GET  /api/health
+GET  /api/sources                                  # 來源與實測狀態
+GET  /api/counties                                 # 22 縣市官方入口/步驟/聯絡
+GET  /api/route?address=桃園市桃園區成功路一段32號   # 僅路由縣市，不判定接管
+GET  /api/coverage                                 # dataset 26815 普及率彙總
+GET  /api/statuses                                 # 統一狀態分類
+GET  /api/export.csv?dataset=coverage|counties
+GET  /api/sample.csv  /api/sample.geojson          # 匯入範例（示範資料）
+POST /api/import                                   # CSV 或 GeoJSON 施工範圍彙總
+```
+
+範例程式見 [examples/python.py](examples/python.py)。
+
+## 部署（systemd socket activation）
+
+```bash
+cargo build --release
+cp systemd/taiwan-sewer-connection.{service,socket} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now taiwan-sewer-connection.socket   # 127.0.0.1:8915
+```
+
+服務閒置 600 秒自動結束（`IDLE_TIMEOUT_SECS=600`，設 0 停用），由 socket 喚醒，常駐記憶體為零。mimalloc 為預設 feature（`--no-default-features` 可停用），unit 已設 `MIMALLOC_ARENA_EAGER_COMMIT=0` 與 `MIMALLOC_PURGE_DELAY=0`。埠號可用 `PORT` 環境變數覆寫（直接執行時）。
+
+## 測試
+
+```bash
+cargo test
+```
+
+---
+
+## English
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taiwan-sewer-connection)](https://github.com/thorughbred78ai-svg/taiwan-sewer-connection/releases) [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+
+![Screenshot](docs/screenshot.png)
+
+**Quick start:** `git clone https://github.com/thorughbred78ai-svg/taiwan-sewer-connection.git && cd taiwan-sewer-connection && cargo run --release`, then open <http://127.0.0.1:8915>. Prebuilt Linux x86_64 binary: [Releases](https://github.com/thorughbred78ai-svg/taiwan-sewer-connection/releases).
+
+Creator: HHHuang. License: MIT (see LICENSE).
+
+A single Rust axum service that honestly integrates Taiwan's fragmented sewer-connection lookups: routing for all 22 counties/cities (county picker and address-to-county routing) to official query systems with steps and authority contacts, a national coverage dashboard, a unified status taxonomy, and a CSV/GeoJSON construction-scope import demo.
+
+> **Positioning and limits (important):** Taiwan has no national address-level sewer API; county systems are separate and some require sign-in/verification. This portal **never determines** whether an address is connected and never scrapes around verification; address routing only identifies the responsible county. Status follows official query results and authority verification; results here are **not an official certificate**. Quickest self-check: see whether the sewerage usage fee is charged on your water bill.
+
+## Data sources (verified)
+
+Each source was checked on 2026-12-25; only reachable links are listed, and non-connected items state why. Nothing is fabricated:
+
+| Source | Upstream | Check result (2026-12-25) | This service |
+|---|---|---|---|
+| Sewer connection coverage (NLMA) | [data.gov.tw/dataset/26815](https://data.gov.tw/dataset/26815) | No key; CSV/TSV download 200, ROC 113, 25 rows incl. aggregates; national public 39.71%, total treatment 72.09% | `GET /api/coverage`, live fetch + 6-hour cache, embedded verified snapshot fallback flagged stale |
+| Taipei Sewerage Systems Office map & fee query | ssowebmis.pwd.gov.taipei/Fee.aspx | 200 (old sew.gov.taipei host unreachable; current link listed) | Portal routing |
+| New Taipei sewer GIS household query | sewer.ntpc.gov.tw | Entry 401, sign-in required, flagged; department site 200 | Portal routing |
+| Taoyuan sewer cloud system / fee query | sewergis.tycg.gov.tw/Map/PeopleMap, /SewerageChargeSite/ | Both 200 | Portal routing |
+| Taichung household drainage online application | tcswg.taichung.gov.tw/BCApply/ | 200; old GisJs live-query link 404, not listed | Portal routing |
+| Tainan sewer GIS | sewergis.tainan.gov.tw | 200 | Portal routing |
+| Kaohsiung sewerage fee service | sewergis.kcg.gov.tw (HTTPS) | 200 (HTTP unreachable; HTTPS listed) | Portal routing |
+| Other 16 counties/cities | County government sites | No public login-free address lookup found; 15 sites 200, Chiayi County site unreachable so no link | Generic steps + ask the authority |
+| NLMA monthly statistical table | nlma.gov.tw table page | 200 (JS shell); definitions follow that table; not scraped | Link only |
+| National pipeline/construction layer | — | No key-free national GeoJSON/WMS found; Taipei open-data pipeline datasets need per-dataset download/application | No fake layer; import demo instead |
+
+### Coverage definition warning (important)
+
+Dataset 26815's public-sewer coverage definition/denominator differs from the NLMA monthly household-connection rate: this dataset shows Taipei 100 and Taoyuan 5.44 for ROC 113, while the monthly table shows about 88.20 and 27 for end-2024. Values are reproduced as published with an on-screen warning; do not mix or rank across definitions. Official statistics follow the NLMA table.
+
+## Features
+
+- **Lookup portal:** address-to-county routing (county only) plus 22 county cards; the six special municipalities include official query links, steps, authority and phone numbers, other counties include government sites and generic steps, each with its check note
+- **Coverage dashboard:** national/median/below-10% KPIs, public/specialized/building/total rates for 22 counties with bars, gap vs national, CSV download
+- **Unified status taxonomy:** connected / partially connected / announced service area / under construction / planned / not planned / ask the authority, with definitions, evidence and next steps (Sewerage Act Arts. 19/21/26/32 concepts)
+- **Import demo:** CSV/GeoJSON construction scopes aggregated by status/county with schedule preview; personal columns (name/phone/address etc.) are dropped on import and never stored
+- **Sources page:** connection status, check results, and reasons for non-connected items
+
+## Language switch
+
+The **繁中 / EN** buttons switch Traditional Chinese/English instantly across UI, steps, taxonomy, charts and tables; the preference is stored in localStorage (`taiwan-sewer-connection-lang`).
+
+## REST API
+
+```text
+GET  /api/health
+GET  /api/sources                                  # sources and check status
+GET  /api/counties                                 # 22 county official entries/steps/contacts
+GET  /api/route?address=...                        # county routing only, no determination
+GET  /api/coverage                                 # dataset 26815 coverage summary
+GET  /api/statuses                                 # unified status taxonomy
+GET  /api/export.csv?dataset=coverage|counties
+GET  /api/sample.csv  /api/sample.geojson          # import samples (demo data)
+POST /api/import                                   # CSV or GeoJSON scope aggregation
+```
+
+See [examples/python.py](examples/python.py).
+
+## Deployment (systemd socket activation)
+
+```bash
+cargo build --release
+cp systemd/taiwan-sewer-connection.{service,socket} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now taiwan-sewer-connection.socket   # 127.0.0.1:8915
+```
+
+The service exits after 600 idle seconds (`IDLE_TIMEOUT_SECS=600`, 0 disables) and is woken by the socket, so resident memory is zero. mimalloc is the default feature (`--no-default-features` disables it); the unit sets `MIMALLOC_ARENA_EAGER_COMMIT=0` and `MIMALLOC_PURGE_DELAY=0`. Override the port with `PORT` when running directly.
+
+## Tests
+
+```bash
+cargo test
+```

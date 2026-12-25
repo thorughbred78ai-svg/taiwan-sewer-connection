@@ -1,0 +1,8 @@
+[Unit]
+Description=Taiwan Sewer Connection Lookup Portal (Rust axum) socket
+
+[Socket]
+ListenStream=127.0.0.1:8915
+
+[Install]
+WantedBy=sockets.target
