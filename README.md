@@ -1,3 +1,19 @@
+# Taiwan Sewer Connection — Can this address connect?
+
+> **Pain point:** Households cannot tell if sewer connection is available. This portal routes all 22 counties to official lookup with coverage data.
+
+[English](#english) | [繁體中文](#zh-tw)
+
+**One-line install:** `git clone https://github.com/thorughbred78ai-svg/taiwan-sewer-connection && cd taiwan-sewer-connection && cargo run --release → http://127.0.0.1:8915`
+
+![screenshot](docs/screenshot.png)
+
+**Ecosystem:** [Taiwan GIS AI](https://github.com/thorughbred78ai-svg/taiwan-gis-ai) · [Gov Data MCP](https://github.com/thorughbred78ai-svg/taiwan-gov-data-mcp) · [Showcase](https://thorughbred78ai-svg.github.io/)
+
+---
+
+<a id="zh-tw"></a>
+
 # 台灣污水下水道接管查詢入口（taiwan-sewer-connection）
 
 [繁體中文](#繁體中文) | [English](#english)
