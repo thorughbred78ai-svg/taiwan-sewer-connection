@@ -27,8 +27,7 @@
 // 服務端快取 6 小時，抓取失敗回內建 113 年實測快照並標示 stale。
 
 #[cfg(feature = "mimalloc")]
-#[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+service_core::define_global_allocator!();
 
 use axum::{
     extract::{Query, State},
@@ -616,43 +615,7 @@ async fn load_coverage(app: &App) -> (Vec<CoverageRow>, bool, u64, &'static str)
 
 // ---------- CSV / GeoJSON construction-scope import demo ----------
 fn parse_csv(text: &str) -> Vec<Vec<String>> {
-    let mut rows = Vec::new();
-    let mut cur: Vec<String> = Vec::new();
-    let mut field = String::new();
-    let mut in_q = false;
-    let mut chars = text.trim_start_matches('\u{feff}').chars().peekable();
-    while let Some(ch) = chars.next() {
-        if in_q {
-            if ch == '"' {
-                if chars.peek() == Some(&'"') {
-                    field.push('"');
-                    chars.next();
-                } else {
-                    in_q = false;
-                }
-            } else {
-                field.push(ch);
-            }
-        } else {
-            match ch {
-                '"' => in_q = true,
-                ',' => {
-                    cur.push(std::mem::take(&mut field));
-                }
-                '\n' => {
-                    cur.push(std::mem::take(&mut field));
-                    rows.push(std::mem::take(&mut cur));
-                }
-                '\r' => {}
-                _ => field.push(ch),
-            }
-        }
-    }
-    if !field.is_empty() || !cur.is_empty() {
-        cur.push(field);
-        rows.push(cur);
-    }
-    rows.into_iter().filter(|r| r.iter().any(|c| !c.trim().is_empty())).collect()
+    tw_data_utils::parse_csv(text)
 }
 
 fn is_personal_col(h: &str) -> bool {
@@ -998,54 +961,6 @@ async fn sample_geojson() -> Response {
 }
 
 // ---------- idle exit + socket activation ----------
-static LAST_ACTIVITY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
-
-fn idle_now_secs() -> u64 {
-    START.get_or_init(Instant::now).elapsed().as_secs()
-}
-
-async fn track_activity(
-    req: axum::extract::Request,
-    next: axum::middleware::Next,
-) -> Response {
-    LAST_ACTIVITY.store(idle_now_secs(), std::sync::atomic::Ordering::Relaxed);
-    next.run(req).await
-}
-
-fn spawn_idle_exit() {
-    let timeout: u64 = std::env::var("IDLE_TIMEOUT_SECS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(600);
-    if timeout == 0 {
-        return;
-    }
-    std::thread::spawn(move || loop {
-        std::thread::sleep(Duration::from_secs(timeout.min(5).max(1)));
-        let last = LAST_ACTIVITY.load(std::sync::atomic::Ordering::Relaxed);
-        if idle_now_secs().saturating_sub(last) >= timeout {
-            println!("idle timeout ({timeout}s) reached, exiting");
-            std::process::exit(0);
-        }
-    });
-}
-
-async fn make_listener(addr: &str) -> std::io::Result<tokio::net::TcpListener> {
-    let listen_fds: i32 = std::env::var("LISTEN_FDS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0);
-    if listen_fds >= 1 {
-        use std::os::unix::io::FromRawFd;
-        // systemd passes the listening socket as fd 3.
-        let std_listener = unsafe { std::net::TcpListener::from_raw_fd(3) };
-        std_listener.set_nonblocking(true)?;
-        tokio::net::TcpListener::from_std(std_listener)
-    } else {
-        tokio::net::TcpListener::bind(&addr).await
-    }
-}
 
 #[tokio::main]
 async fn main() {
@@ -1066,19 +981,23 @@ async fn main() {
         .route("/api/sample.geojson", get(sample_geojson))
         .layer(axum::extract::DefaultBodyLimit::max(4 * 1024 * 1024))
         .with_state(app_state)
-        .layer(axum::middleware::from_fn(track_activity));
+        ;
     let port: u16 = std::env::var("PORT")
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(8915);
-    let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| format!("127.0.0.1:{port}"));
+    let addr = service_core::resolve_bind(std::env::var("BIND_ADDR").ok().as_deref(), None, port);
     println!("taiwan-sewer-connection listening on http://{addr}");
-    let listener = match make_listener(&addr).await {
+    let listener = match service_core::runtime::make_listener(&addr).await {
         Ok(v) => v,
         Err(e) => { eprintln!("error: cannot bind {addr}: {e} (address already in use or invalid; set PORT or BIND_ADDR to a free address)"); std::process::exit(1); }
     };
-    spawn_idle_exit();
-    if let Err(e) = axum::serve(listener, app).await { eprintln!("error: server failed: {e}"); std::process::exit(1); }
+    let activity = std::sync::Arc::new(service_core::Activity::new());
+    let idle_secs = service_core::idle_secs_from_env();
+    let app = service_core::runtime::with_activity_tracking(app, activity.clone());
+    if let Err(e) = axum::serve(listener, app)
+        .with_graceful_shutdown(service_core::runtime::shutdown_signal(activity, idle_secs))
+        .await { eprintln!("error: server failed: {e }"); std::process::exit(1); }
 }
 
 #[cfg(test)]
