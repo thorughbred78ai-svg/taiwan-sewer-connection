@@ -35,7 +35,7 @@
 
 ```bash
 curl http://127.0.0.1:8915/api/health
-curl -G http://127.0.0.1:8915/api/route --data-urlencode 'address=桃園市桃園區成功路一段32號'
+curl -G http://127.0.0.1:8915/api/route --data-urlencode 'address=<縣市>桃園區成功路一段32號'
 curl http://127.0.0.1:8915/api/coverage
 curl http://127.0.0.1:8915/api/sample.csv | curl -X POST --data-binary @- http://127.0.0.1:8915/api/import
 ```
