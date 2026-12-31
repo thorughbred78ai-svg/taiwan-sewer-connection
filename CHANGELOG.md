@@ -5,6 +5,8 @@ Format: Keep a Changelog; versioning: SemVer.
 
 ## [Unreleased]
 
+- Homepage entry card for recently added API features (synthetic editable example, bilingual, cannot_judge labelled).
+
 - Added POST /api/inspection/assess defect grading and repair prioritisation (human sign-off; non-MIT references excluded).
 - hh-spec-v2 unified-spec migration (docs/CI/checker; no behaviour change).
 

@@ -99,6 +99,33 @@ div[style*="background:#f6f8fa"],div[style*="background:#ecfeff"],div[style*="ba
   <div class="lang"><button id="langZh" class="on">繁中</button> <button id="langEn">EN</button></div>
   <h1 id="hTitle"></h1><p id="hSub"></p>
 </header>
+<!-- hh-homepage-entry-v1: homepage entry for recently added API features; synthetic example, editable; cannot_judge is never safe. -->
+<section id="hh-homepage-entry" class="card" style="margin:16px;padding:14px;border:1px solid var(--border,#8884);border-radius:12px;background:var(--surface,transparent);color:var(--text,inherit)" aria-label="New feature entry">
+<h2>新增功能入口 / New feature entry</h2>
+<p>範例為合成示範資料，可修改後執行；請勿輸入機密／個資。cannot_judge 不代表安全，結果須專家／人工最終判斷。Examples are synthetic and editable; do not enter confidential or personal data. cannot_judge is never safe; expert/human final judgment required.</p>
+<div style="margin-top:12px"><h3>下水道巡檢修繕 / Inspection &amp; repair</h3><p>CCTV／人工巡檢缺陷評級、修繕優先、工單草稿待人工簽核；不做影像辨識，缺項 cannot_judge 不代表設施完好。Defect grading and repair priority; no image analysis, work orders need human sign-off.</p>
+<label>輸入 JSON / Input JSON<textarea id="hhEntryInput0" rows="6" style="width:100%;box-sizing:border-box">{
+ &quot;findings&quot;: [
+  {
+   &quot;id&quot;: &quot;a&quot;,
+   &quot;asset_type&quot;: &quot;sewer&quot;,
+   &quot;defect_code&quot;: &quot;roots&quot;,
+   &quot;severity&quot;: 4,
+   &quot;extent_pct&quot;: 40,
+   &quot;criticality&quot;: 7,
+   &quot;age_years&quot;: 25
+  },
+  {
+   &quot;id&quot;: &quot;b&quot;
+  }
+ ],
+ &quot;human_approved&quot;: false
+}</textarea></label>
+<p><button type="button" data-hh-entry="0" data-endpoint="/api/inspection/assess">執行 / Run</button> <code>POST /api/inspection/assess</code></p>
+<pre id="hhEntryOut0" style="white-space:pre-wrap;overflow:auto;font-size:13px">尚未執行 / Not run yet</pre></div>
+<script>(function(){document.querySelectorAll('[data-hh-entry]').forEach(function(b){b.addEventListener('click',function(){var i=b.getAttribute('data-hh-entry'),out=document.getElementById('hhEntryOut'+i),body;try{body=JSON.parse(document.getElementById('hhEntryInput'+i).value);}catch(e){out.textContent='cannot_judge: JSON 格式錯誤 / invalid JSON';return;}out.textContent='執行中 / Running…';fetch(b.getAttribute('data-endpoint'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.text().then(function(t){out.textContent='HTTP '+r.status+'\n'+t;});}).catch(function(){out.textContent='cannot_judge: 無法連線 / request failed';});});});})();</script>
+</section>
+
 <nav id="tabs"></nav>
 <main>
   <div class="warn" id="topWarn"></div>
