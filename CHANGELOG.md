@@ -4,6 +4,8 @@ All notable changes to taiwan-sewer-connection are documented here.
 Format: Keep a Changelog; versioning: SemVer.
 
 ## [Unreleased]
+
+- Added POST /api/inspection/assess defect grading and repair prioritisation (human sign-off; non-MIT references excluded).
 - hh-spec-v2 unified-spec migration (docs/CI/checker; no behaviour change).
 
 ## Unreleased
