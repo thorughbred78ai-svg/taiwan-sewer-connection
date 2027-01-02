@@ -3,7 +3,7 @@ name = "taiwan-sewer-connection"
 version = "1.0.1"
 edition = "2021"
 description = "台灣污水下水道接管查詢入口 / Taiwan sewer connection lookup portal: county official query routing, connection-coverage dashboard (data.gov.tw 26815), unified status taxonomy, CSV/GeoJSON construction-scope import demo (Rust axum, bilingual zh-TW/EN)"
-license = "MIT"
+license = "MIT OR Apache-2.0"
 
 [features]
 default = ["mimalloc"]
